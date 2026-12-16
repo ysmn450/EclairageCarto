@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Import de Données — Plaine Commune</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="role-nav"></div>
+
+<div class="admin-container">
+  <div id="msg-box" class="alert ok"></div>
+
+  <div class="panel">
+    <h2>📥 Importer un relevé d’audit (CSV)</h2>
+    <p style="font-size:13px;color:#4b5563">
+      Format attendu (séparateur point-virgule) : <code>Ville;Numero;ID;Rue;Latitude;Longitude;TypeLampe;PuissanceW</code><br>
+      Les nouveaux points seront ajoutés à la <b>Nouvelle base</b> et visibles immédiatement sur les cartes.
+    </p>
+
+    <div class="form-row" style="margin-top:14px">
+      <div class="field">
+        <label>Choisir un fichier CSV local</label>
+        <input type="file" id="csv-file" accept=".csv,.txt">
+      </div>
+      <button type="button" class="sec" onclick="simulateSampleImport()">⚡ Simuler un import d’audit (3 points Aubervilliers)</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>📊 Historique des ajouts & modifications en mémoire</h2>
+    <p id="stats-mem" style="font-size:13px"></p>
+    <button type="button" class="warn" onclick="resetDemoData()">🔄 Réinitialiser toutes les modifications démo</button>
+  </div>
+</div>
+
+<script src="js/auth.js"></script>
+<script>
+requireRole(['ADMIN']);
+
+function updateMemInfo() {
+  const edits = JSON.parse(localStorage.getItem('ec_edits') || '{}');
+  const added = JSON.parse(localStorage.getItem('ec_added') || '[]');
+  document.getElementById('stats-mem').innerHTML =
+    `Points existants modifiés sur la carte : <b>${Object.keys(edits).length}</b> · Nouveaux points importés/ajoutés : <b>${added.length}</b>`;
+}
+
+function showOk(msg) {
+  const b = document.getElementById('msg-box');
+  b.textContent = msg;
+  b.style.display = 'block';
+  updateMemInfo();
+}
+
+function pushImportedRows(rows) {
+  const added = JSON.parse(localStorage.getItem('ec_added') || '[]');
+  rows.forEach(r => added.push(r));
+  localStorage.setItem('ec_added', JSON.stringify(added));
+  showOk(`${rows.length} point(s) lumineux importé(s) avec succès ! Ouvre la carte pour les visualiser.`);
+}
+
+document.getElementById('csv-file').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const lines = String(rd.result).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const parsed = [];
+    lines.forEach((line, idx) => {
+      if (idx === 0 && line.toLowerCase().startsWith('ville')) return;
+      const [ville, num, id, rue, lat, lon, type, watts] = line.split(';');
+      if (!lat || !lon) return;
+      parsed.push({
+        ville: (ville || 'Aubervilliers').trim(),
+        num: (num || 'IMP-' + (idx + 1)).trim(),
+        id: (id || '9900' + idx).trim(),
+        rue: (rue || 'RUE IMPORTÉE AUDIT').trim(),
+        lat: parseFloat(lat.replace(',', '.')),
+        lon: parseFloat(lon.replace(',', '.')),
+        type: (type || 'LED').trim().toUpperCase(),
+        watts: watts ? parseInt(watts, 10) : 45
+      });
+    });
+    if (parsed.length) pushImportedRows(parsed);
+    else alert('Aucune ligne valide détectée dans le CSV.');
+  };
+  rd.readAsText(f);
+});
+
+function simulateSampleImport() {
+  pushImportedRows([
+    { ville: 'Aubervilliers', num: 'AUD-901', id: '999001', rue: 'AVENUE DE LA REPUBLIQUE', lat: 48.9132, lon: 2.3835, type: 'LED', watts: 42 },
+    { ville: 'Aubervilliers', num: 'AUD-902', id: '999002', rue: 'RUE DU MOUTIER', lat: 48.9145, lon: 2.3821, type: 'LED', watts: 38 },
+    { ville: 'Aubervilliers', num: 'AUD-903', id: '999003', rue: 'BOULEVARD ANATOLE FRANCE', lat: 48.9118, lon: 2.3852, type: 'LED', watts: 55 }
+  ]);
+}
+
+function resetDemoData() {
+  if (!confirm('Remettre les données cartographiques à leur état initial ?')) return;
+  localStorage.removeItem('ec_edits');
+  localStorage.removeItem('ec_added');
+  showOk('Toutes les modifications locales ont été effacées.');
+}
+
+updateMemInfo();
+</script>
+</body>
+</html>

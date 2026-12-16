@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Édition Carte — Éclairage Public Plaine Commune</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="map-page">
+<div id="role-nav"></div>
+
+<div id="home">
+  <div class="top"><h2>✏️ Mode Gestion & Mise à jour · Plaine Commune</h2><p>Clique sur une ville pour ouvrir la carte éditable (clique sur un point lumineux pour modifier son type ou sa puissance).</p></div>
+  <div id="cards"></div>
+  <div class="src"><b>Sources de données et idées</b><ul>
+    <li><b>Excel d’audit</b> (ancienne / nouvelle base) : <i>utilisé aujourd’hui</i>.</li>
+    <li><b>Saga</b> : une fonction d’accès semble exister, <i>à chercher</i>.</li>
+    <li><b>WhatToDo</b> : un lien API existerait, <i>à demander au fournisseur</i> (certaines clés API sont payantes).</li>
+    <li><b>Signalements « Bien Vu »</b> (GPS) et baisses de consommation sur armoires : <i>idées</i>, à croiser avec la maintenance.</li>
+  </ul></div>
+</div>
+
+<header class="map-hdr">
+  <h1>Comparatif ancienne / nouvelle base · 6 villes <small style="font-weight:normal;font-size:11px;opacity:.8">(Mode Édition actif)</small></h1>
+  <button id="homebtn" class="sec">⌂ Accueil</button>
+  <div class="f"><label for="fc">Ville</label><select id="fc"></select></div>
+  <div class="f"><label for="fp" id="fpl">Parent / départ</label><select id="fp"></select></div>
+  <div class="f"><label for="fz">Zone (rue)</label><select id="fz"></select></div>
+  <div class="f"><label for="ft">Type de lampe</label><select id="ft"></select></div>
+  <div class="f"><label for="fm">Fabricant · modèle (ancienne base)</label><select id="fm"></select></div>
+  <div class="f"><label for="fd">Domanialité (propriétaire de la voie)</label><select id="fd"></select></div>
+  <div class="f"><label for="fs">Rapprochement GPS</label><select id="fs">
+    <option value="">Tous les points</option><option value="same">Appariés, même type de lampe</option><option value="chg">Appariés, type de lampe modifié</option>
+    <option value="nt">Appariés, type nouveau non fourni</option><option value="dl">Passage lampe à décharge → LED</option>
+    <option value="old">Ancienne base seule (sans correspondance)</option><option value="new">Nouvelle base seule (sans correspondance)</option></select></div>
+  <div class="f"><label for="tol">Tolérance GPS : <b id="tolv">10</b> m</label><input type="range" id="tol" min="1" max="50" value="10"></div>
+  <div class="f"><label for="fb">Fond de carte</label><select id="fb"><option value="plan">Plan (Esri), plus lisible</option><option value="sat">Satellite</option></select></div>
+  <label class="chk hl"><input type="checkbox" id="hl"> Mettre en évidence décharge → LED</label>
+  <label class="chk"><input type="checkbox" id="dep" checked> Départs HT (lignes)</label>
+  <label class="chk"><input type="checkbox" id="arm"> Armoires / postes</label>
+  <label class="chk"><input type="checkbox" id="links" checked> Liens ancien → nouveau</label>
+  <label class="chk"><input type="checkbox" id="sync" checked> Cartes synchronisées</label>
+  <label class="chk"><input type="checkbox" id="tx" disabled> Masquer les travaux systématiques</label>
+  <div class="f"><label for="txf">Liste des travaux (CSV d’ID) <b id="txn"></b></label><input type="file" id="txf" accept=".csv,.txt"></div>
+  <button id="qdl" class="hot">✅ Voir décharge → LED</button>
+  <button id="qun" class="hot">❓ Voir les inconnus</button>
+  <button id="qrs" class="sec">Réinitialiser les filtres</button>
+  <button id="fit">Recentrer</button>
+  <button id="csv" class="sec">Exporter (CSV)</button>
+</header>
+
+<div id="err">Les bibliothèques cartographiques n’ont pas pu être chargées : une connexion Internet est nécessaire pour afficher la carte.</div>
+<div id="chips"></div>
+<div id="stats"></div>
+<div id="warn"></div>
+<details id="sum"><summary><b>Synthèse : camemberts, évolution du parc, passage décharge → LED, transitions et puissance par armoire</b> (clique pour ouvrir)</summary><div id="sumbody"></div></details>
+<div id="grid">
+  <div class="cell"><div class="tag" id="t1"></div><div class="m" id="m1"></div></div>
+  <div class="cell"><div class="tag" id="t2"></div><div class="m" id="m2"></div></div>
+  <div class="cell big"><div class="tag" id="t3"></div><div class="m" id="m3"></div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  requireRole(['GESTIONNAIRE', 'ADMIN']);
+  window.IS_EDITABLE = true;
+</script>
+<script src="js/data.js"></script>
+<script src="js/map.js"></script>
+</body>
+</html>

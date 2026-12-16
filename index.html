@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion — Éclairage Public Plaine Commune</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="center-wrap">
+  <div class="login-box">
+    <h1>💡 Éclairage Public · SIG</h1>
+    <p>Portail cartographique de suivi et d’audit — Plaine Commune</p>
+
+    <div id="err-box" class="alert err"></div>
+
+    <form id="login-form">
+      <div class="field">
+        <label for="email">Identifiant (Email)</label>
+        <input type="email" id="email" required placeholder="ex: client@demo.fr">
+      </div>
+      <div class="field">
+        <label for="pass">Mot de passe</label>
+        <input type="password" id="pass" required placeholder="••••••••">
+      </div>
+      <button type="submit" style="width:100%;padding:10px;font-size:14px">Se connecter</button>
+    </form>
+
+    <div class="demo-presets">
+      <span>Accès démonstration (1 clic) :</span>
+      <div class="preset-btns">
+        <button type="button" class="sec" onclick="fillDemo('client@demo.fr','client123')">👤 Accès Client</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/auth.js"></script>
+<script>
+function fillDemo(e, p) {
+  document.getElementById('email').value = e;
+  document.getElementById('pass').value = p;
+}
+
+document.getElementById('login-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const res = loginUser(document.getElementById('email').value, document.getElementById('pass').value);
+  if (!res.ok) {
+    const box = document.getElementById('err-box');
+    box.textContent = res.msg;
+    box.style.display = 'block';
+    return;
+  }
+  window.location.href = res.user.role === 'CLIENT' ? 'carte-client.html' : 'carte-gestion.html';
+});
+</script>
+</body>
+</html>
