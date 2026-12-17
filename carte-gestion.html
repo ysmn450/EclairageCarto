@@ -50,6 +50,12 @@
   <button id="csv" class="sec">Exporter (CSV)</button>
 </header>
 
+<div class="gsearch-wrap">
+  <input id="gsearch" type="search" placeholder="Rechercher rue, n° point, ID, armoire, départ, modèle..." autocomplete="off">
+  <button id="gsearch-clear" type="button" title="Effacer">×</button>
+  <div id="gsearch-list" class="gsearch-list"></div>
+</div>
+
 <div id="err">Les bibliothèques cartographiques n’ont pas pu être chargées : une connexion Internet est nécessaire pour afficher la carte.</div>
 <div id="chips"></div>
 <div id="stats"></div>
@@ -67,6 +73,18 @@
 <script>
   requireRole(['GESTIONNAIRE', 'ADMIN']);
   window.IS_EDITABLE = true;
+  (function () {
+    const nav = document.querySelector('#role-nav .nav-links') || document.getElementById('role-nav');
+    if (nav && !document.getElementById('gsearch')) {
+      nav.insertAdjacentHTML('beforeend',
+        '<div class="gsearch-wrap">' +
+          '<input id="gsearch" type="search" placeholder="Rechercher rue, n° point, ID, armoire, départ, modèle..." autocomplete="off">' +
+          '<button id="gsearch-clear" type="button" title="Effacer">×</button>' +
+          '<div id="gsearch-list" class="gsearch-list"></div>' +
+        '</div>'
+      );
+    }
+  })();
 </script>
 <script src="js/data.js"></script>
 <script src="js/map.js"></script>

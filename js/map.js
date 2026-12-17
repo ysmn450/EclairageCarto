@@ -541,3 +541,309 @@ function openArmPair(a, k, latlng) {
   }
 }
 refreshDependent(); setBase(); render(true); buildHome();
+
+// ==RECHERCHE UNIVERSELLE==
+(function initGlobalSearch() {
+  const inp = $('gsearch');
+  const listEl = $('gsearch-list');
+  const clr = $('gsearch-clear');
+  if (!inp || !listEl) return;
+
+  const SEARCH_FUZZY = true; // passer à false pour désactiver la correction de fautes
+  const SEARCH_STOP = new Set([
+    'rue', 'avenue', 'av', 'boulevard', 'bd', 'allee', 'impasse', 'place',
+    'square', 'villa', 'chemin', 'passage', 'quai', 'de', 'du', 'des', 'la', 'le', 'les', 'l', 'd'
+  ]);
+
+  const normS = s => String(s || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/['’\-]/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+
+  // Distance de Damerau-Levenshtein (gère lettres en trop, manquantes et inversées)
+  function dlev(a, b) {
+    if (a === b) return 0;
+    const la = a.length, lb = b.length;
+    const d = Array.from({ length: la + 1 }, () => new Int32Array(lb + 1));
+    for (let i = 0; i <= la; i++) d[i][0] = i;
+    for (let j = 0; j <= lb; j++) d[0][j] = j;
+    for (let i = 1; i <= la; i++) {
+      for (let j = 1; j <= lb; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        let v = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          v = Math.min(v, d[i - 2][j - 2] + 1);
+        }
+        d[i][j] = v;
+      }
+    }
+    return d[la][lb];
+  }
+
+  function fuzzyScore(q, t) {
+    if (!q || !t) return null;
+    if (t === q) return 0;
+    if (t.startsWith(q)) return 1;
+    if (t.includes(q)) return 2;
+    if (!SEARCH_FUZZY) return null;
+
+    const qtAll = q.split(' ');
+    if (qtAll.some(w => /^\d+$/.test(w))) return null;
+    const qt = qtAll.filter(w => !SEARCH_STOP.has(w));
+    const tt = t.split(' ').filter(w => !SEARCH_STOP.has(w));
+    const qWords = qt.length ? qt : qtAll;
+    const tWords = tt.length ? tt : t.split(' ');
+
+    let total = 0;
+    for (const qw of qWords) {
+      let best = 999;
+      for (const tw of tWords) {
+        let d = dlev(qw, tw);
+        if (qw.length >= 3 && tw.startsWith(qw)) d = Math.min(d, 0.2);
+        if (d < best) best = d;
+      }
+      const maxErr = qw.length <= 2 ? 0 : (qw.length <= 4 ? 1 : (qw.length <= 7 ? 2 : 3));
+      if (best > maxErr) return null;
+      total += best;
+    }
+    return 10 + total;
+  }
+
+  // Construction de l'index une seule fois au chargement
+  const textItems = [];
+  const pointItems = [];
+  const zonesMap = new Map();
+  const parentsMap = new Map();
+  const depsMap = new Map();
+
+  CITIES.forEach((c, ci) => {
+    textItems.push({
+      kind: 'city', tag: 'Ville', ci,
+      label: c.name, sub: `${c.old.length} anc. · ${c.new.length} nouv.`,
+      key: normS(c.name)
+    });
+
+    const scan = (rows, b) => rows.forEach((r, i) => {
+      // Index points (numéro & ID)
+      pointItems.push({
+        kind: 'point', ci, b, i, r,
+        num: String(r[0] || ''),
+        id: String(r[1] || ''),
+        numN: normS(r[0]),
+        idN: normS(r[1])
+      });
+      // Rues / zones par ville
+      const zName = ZN[r[2]];
+      if (zName) {
+        const k = ci + '|' + r[2];
+        if (!zonesMap.has(k)) zonesMap.set(k, { ci, name: zName, o: 0, n: 0, rows: [] });
+        const z = zonesMap.get(k);
+        b === 'o' ? z.o++ : z.n++;
+        z.rows.push(r);
+      }
+      // Parents (armoires BT)
+      const pName = PR[r[6]];
+      if (pName) {
+        const k = ci + '|' + r[6];
+        if (!parentsMap.has(k)) parentsMap.set(k, { ci, name: pName, o: 0, n: 0, rows: [] });
+        const p = parentsMap.get(k);
+        b === 'o' ? p.o++ : p.n++;
+        p.rows.push(r);
+      }
+      // Départs
+      const dName = DP[r[7]];
+      if (dName) {
+        const k = ci + '|' + r[7];
+        if (!depsMap.has(k)) depsMap.set(k, { ci, name: dName, parentVal: pName || '', o: 0, n: 0, rows: [] });
+        const dp = depsMap.get(k);
+        b === 'o' ? dp.o++ : dp.n++;
+        dp.rows.push(r);
+      }
+    });
+    scan(c.old, 'o');
+    scan(c.new, 'n');
+  });
+
+  zonesMap.forEach(z => textItems.push({
+    kind: 'zone', tag: 'Rue / Zone', ci: z.ci, val: z.name, rows: z.rows,
+    label: z.name, sub: `${CITIES[z.ci].name} · ${z.o} anc. · ${z.n} nouv.`,
+    key: normS(z.name)
+  }));
+  parentsMap.forEach(p => textItems.push({
+    kind: 'parent', tag: 'Parent', ci: p.ci, val: p.name, rows: p.rows,
+    label: `Parent ${p.name}`, sub: `${CITIES[p.ci].name} · ${p.o} anc. · ${p.n} nouv.`,
+    key: normS(p.name)
+  }));
+  depsMap.forEach(dp => textItems.push({
+    kind: 'dep', tag: CITIES[dp.ci].ht ? 'Départ HT' : 'Départ', ci: dp.ci,
+    val: dp.name, parentVal: dp.parentVal, rows: dp.rows,
+    label: dp.name,
+    sub: `${CITIES[dp.ci].name}${!CITIES[dp.ci].ht && dp.parentVal ? ' · parent ' + dp.parentVal : ''} · ${dp.o + dp.n} pts`,
+    key: normS(dp.name)
+  }));
+  DATA.arm.forEach(a => textItems.push({
+    kind: 'arm', tag: 'Armoire', ci: a[4], arm: a, lat: a[2], lon: a[3],
+    label: `Armoire ${a[0]}`, sub: `${CITIES[a[4]].name}${a[1] ? ' · ' + a[1] : ''} (${a[5] === 'A' ? 'anc.' : 'nouv.'})`,
+    key: normS(a[0] + ' ' + (a[1] || ''))
+  }));
+  FM.forEach((name, k) => {
+    if (!name) return;
+    textItems.push({
+      kind: 'fm', tag: 'Luminaire', val: String(k),
+      label: name, sub: 'Modèle (ancienne base)',
+      key: normS(name)
+    });
+  });
+  T.forEach((code, idx) => {
+    if (!code) return;
+    const lbl = tlab(idx);
+    textItems.push({
+      kind: 'type', tag: 'Lampe', val: code,
+      label: lbl, sub: 'Filtrer par type de lampe',
+      key: normS(lbl)
+    });
+  });
+
+  function resetSearchFilters() {
+    ['fp', 'fz', 'ft', 'fs', 'fm', 'fd'].forEach(id => { if ($(id)) $(id).value = ''; });
+    if ($('hl')) $('hl').checked = false;
+    if ($('tx')) $('tx').checked = false;
+    if ($('arm')) $('arm').checked = false;
+    for (const k in memo) delete memo[k];
+  }
+
+  function fitPoints(rows) {
+    if (!rows || !rows.length) return;
+    let a = 90, b = 190, c2 = -90, d = -190;
+    rows.forEach(r => {
+      if (r[3] < a) a = r[3];
+      if (r[3] > c2) c2 = r[3];
+      if (r[4] < b) b = r[4];
+      if (r[4] > d) d = r[4];
+    });
+    maps.forEach(m => m.invalidateSize());
+    if (a === c2 && b === d) {
+      maps.forEach(m => m.setView([a, b], 18, { animate: false }));
+    } else {
+      maps.forEach(m => m.fitBounds([[a, b], [c2, d]], { padding: [30, 30], maxZoom: 18, animate: false }));
+    }
+  }
+
+  function applyItem(it) {
+    listEl.style.display = 'none';
+    inp.value = it.label;
+    clr.style.display = 'block';
+    if ($('home')) $('home').style.display = 'none';
+
+    if (it.kind === 'city') {
+      $('fc').value = String(it.ci);
+      resetSearchFilters(); refreshDependent(); render(true);
+    } else if (it.kind === 'zone') {
+      $('fc').value = String(it.ci);
+      resetSearchFilters(); refreshDependent();
+      $('fz').value = it.val; render(false); fitPoints(it.rows);
+    } else if (it.kind === 'parent') {
+      $('fc').value = String(it.ci);
+      resetSearchFilters(); refreshDependent();
+      $('fp').value = it.val; render(false); fitPoints(it.rows);
+    } else if (it.kind === 'dep') {
+      $('fc').value = String(it.ci);
+      resetSearchFilters(); refreshDependent();
+      if (CITIES[it.ci].ht) $('fp').value = it.val;
+      else if (it.parentVal) $('fp').value = it.parentVal;
+      render(false); fitPoints(it.rows);
+    } else if (it.kind === 'fm') {
+      const k = +it.val;
+      const curCity = $('fc').value;
+      if (curCity !== '' && !CITIES[+curCity].fmo.includes(k)) $('fc').value = '';
+      resetSearchFilters(); refreshDependent();
+      $('fm').value = it.val; render(false);
+      const rows = [];
+      selCities().forEach(ci => CITIES[ci].old.forEach((r, i) => { if (CITIES[ci].fmo[i] === k) rows.push(r); }));
+      fitPoints(rows);
+    } else if (it.kind === 'type') {
+      resetSearchFilters(); refreshDependent();
+      $('ft').value = 't:' + it.val; render(false);
+    } else if (it.kind === 'arm') {
+      $('fc').value = String(it.ci);
+      resetSearchFilters(); $('arm').checked = true;
+      refreshDependent(); render(false);
+      maps.forEach(m => m.setView([it.lat, it.lon], 18, { animate: false }));
+      setTimeout(() => openArmPair(it.arm, 2, [it.lat, it.lon]), 60);
+    } else if (it.kind === 'point') {
+      $('fc').value = String(it.ci);
+      resetSearchFilters(); refreshDependent(); render(false);
+      const ll = [it.r[3], it.r[4]];
+      maps.forEach(m => m.setView(ll, 19, { animate: false }));
+      setTimeout(() => openPair({ b: it.b, ci: it.ci, i: it.i }, 2, ll), 60);
+    }
+  }
+
+  let currentResults = [];
+  function runSearch(raw) {
+    const q = normS(raw);
+    clr.style.display = raw ? 'block' : 'none';
+    if (q.length < 2) { listEl.style.display = 'none'; currentResults = []; return; }
+
+    const hits = [];
+    for (const it of textItems) {
+      const sc = fuzzyScore(q, it.key);
+      if (sc !== null) hits.push({ sc, fuzzy: sc >= 10, it });
+    }
+    // Recherche exacte / préfixe / sous-chaîne sur numéros et IDs de points
+    let ptCount = 0;
+    for (const p of pointItems) {
+      if (ptCount >= 8) break;
+      let sc = null;
+      if (p.numN === q || p.idN === q) sc = -1;
+      else if (p.numN.startsWith(q) || p.idN.startsWith(q)) sc = 3;
+      else if (q.length >= 4 && (p.numN.includes(q) || p.idN.includes(q))) sc = 4;
+      if (sc !== null) {
+        ptCount++;
+        hits.push({
+          sc, fuzzy: false,
+          it: {
+            kind: 'point', tag: p.b === 'o' ? 'Pt ancien' : 'Pt nouveau',
+            ci: p.ci, b: p.b, i: p.i, r: p.r,
+            label: `Point n° ${p.num || '—'}`,
+            sub: `${CITIES[p.ci].name} · ID ${p.id} · ${ZN[p.r[2]] || '—'}`
+          }
+        });
+      }
+    }
+
+    hits.sort((a, b) => a.sc - b.sc || a.it.label.localeCompare(b.it.label, 'fr'));
+    currentResults = hits.slice(0, 20);
+
+    if (!currentResults.length) {
+      listEl.innerHTML = `<div class="gs-empty">Aucun résultat pour « ${esc(raw)} »</div>`;
+    } else {
+      listEl.innerHTML = currentResults.map((h, idx) =>
+        `<div class="gs-item${idx === 0 ? ' active' : ''}" data-idx="${idx}">
+          <div><div class="gs-main">${esc(h.it.label)}</div><div class="gs-sub">${esc(h.it.sub)}</div></div>
+          <span class="gs-tag${h.fuzzy ? ' fuzzy' : ''}">${esc(h.fuzzy ? 'Approchant · ' + h.it.tag : h.it.tag)}</span>
+        </div>`
+      ).join('');
+    }
+    listEl.style.display = 'block';
+  }
+
+  inp.addEventListener('input', e => runSearch(e.target.value));
+  inp.addEventListener('focus', () => { if (inp.value.trim().length >= 2) runSearch(inp.value); });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Escape') listEl.style.display = 'none';
+    if (e.key === 'Enter' && currentResults.length) { e.preventDefault(); applyItem(currentResults[0].it); }
+  });
+  listEl.addEventListener('click', e => {
+    const row = e.target.closest('.gs-item');
+    if (!row) return;
+    applyItem(currentResults[+row.dataset.idx].it);
+  });
+  clr.addEventListener('click', () => {
+    inp.value = ''; clr.style.display = 'none'; listEl.style.display = 'none'; inp.focus();
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.gsearch-wrap')) listEl.style.display = 'none';
+  });
+})();
