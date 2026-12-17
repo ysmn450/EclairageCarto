@@ -276,17 +276,195 @@ table.data-table th {
 header.map-hdr {
     background: var(--navy);
     color: #fff;
-    padding: 8px 14px;
+    padding: 10px 14px 8px;
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    align-items: flex-end
+    flex-direction: column;
+    gap: 10px;
 }
 
 header.map-hdr h1 {
     font-size: 14px;
-    margin: 0 8px 0 0;
-    align-self: center
+    margin: 0;
+}
+
+.hdr-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.hdr-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: flex-start;
+}
+
+.hdr-step {
+    border-left: 2px solid rgba(40, 199, 154, .55);
+    padding-left: 12px;
+    flex: 1.1 1 280px;
+    min-width: 0;
+}
+
+.hdr-step:last-child {
+    flex: 0.75 1 190px;
+}
+
+.hdr-step-title {
+    font-size: 10.5px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #2dd4a8;
+    margin-bottom: 6px;
+}
+
+.hdr-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 10px;
+}
+
+.hdr-fields-one {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+header.map-hdr .f select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+}
+
+header.map-hdr .f input[type=range] {
+    width: 100%;
+    max-width: 180px;
+    margin: 3px 0 0;
+}
+
+.hdr-shortcuts {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, .14);
+}
+
+.hdr-sc-left,
+.hdr-sc-right {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hdr-row-label {
+    font-size: 10.5px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #2dd4a8;
+    margin-right: 4px;
+}
+
+header.map-hdr .chk.hl {
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+header.map-hdr .chk.hl input {
+    margin: 0 2px 0 0;
+}
+
+.hdr-display {
+    background: #fff;
+    color: var(--tx);
+    border-bottom: 1px solid #cbd5e1;
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 12px;
+    position: relative;
+    z-index: 1500;
+}
+
+.disp-label {
+    font-size: 10.5px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #64748b;
+}
+
+.disp-fond {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.disp-fond select {
+    font-size: 12px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid #94a3b8;
+    background: #fff;
+}
+
+details.csv-mini {
+    margin-left: auto;
+    position: relative;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-size: 11.5px;
+}
+
+details.csv-mini summary {
+    cursor: pointer;
+    color: #475569;
+    font-weight: bold;
+    list-style: none;
+    padding: 2px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: #f8fafc;
+}
+
+details.csv-mini summary::-webkit-details-marker {
+    display: none;
+}
+
+.csv-pop {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    min-width: 240px;
+    background: #fff;
+    color: var(--tx);
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 10px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .18);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 4000;
+}
+
+.csv-pop label {
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.csv-pop #txf {
+    max-width: 100%;
 }
 
 .f {

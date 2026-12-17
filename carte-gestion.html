@@ -22,39 +22,84 @@
 </div>
 
 <header class="map-hdr">
-  <h1>Comparatif ancienne / nouvelle base · 6 villes <small style="font-weight:normal;font-size:11px;opacity:.8">(Mode Édition actif)</small></h1>
-  <button id="homebtn" class="sec">⌂ Accueil</button>
-  <div class="f"><label for="fc">Ville</label><select id="fc"></select></div>
-  <div class="f"><label for="fp" id="fpl">Parent / départ</label><select id="fp"></select></div>
-  <div class="f"><label for="fz">Zone (rue)</label><select id="fz"></select></div>
-  <div class="f"><label for="ft">Type de lampe</label><select id="ft"></select></div>
-  <div class="f"><label for="fm">Fabricant · modèle (ancienne base)</label><select id="fm"></select></div>
-  <div class="f"><label for="fd">Domanialité (propriétaire de la voie)</label><select id="fd"></select></div>
-  <div class="f"><label for="fs">Rapprochement GPS</label><select id="fs">
-    <option value="">Tous les points</option><option value="same">Appariés, même type de lampe</option><option value="chg">Appariés, type de lampe modifié</option>
-    <option value="nt">Appariés, type nouveau non fourni</option><option value="dl">Passage lampe à décharge → LED</option>
-    <option value="old">Ancienne base seule (sans correspondance)</option><option value="new">Nouvelle base seule (sans correspondance)</option></select></div>
-  <div class="f"><label for="tol">Tolérance GPS : <b id="tolv">10</b> m</label><input type="range" id="tol" min="1" max="50" value="10"></div>
-  <div class="f"><label for="fb">Fond de carte</label><select id="fb"><option value="plan">Plan (Esri), plus lisible</option><option value="sat">Satellite</option></select></div>
-  <label class="chk hl"><input type="checkbox" id="hl"> Mettre en évidence décharge → LED</label>
-  <label class="chk"><input type="checkbox" id="dep" checked> Départs HT (lignes)</label>
-  <label class="chk"><input type="checkbox" id="arm"> Armoires / postes</label>
-  <label class="chk"><input type="checkbox" id="links" checked> Liens ancien → nouveau</label>
-  <label class="chk"><input type="checkbox" id="sync" checked> Cartes synchronisées</label>
-  <label class="chk"><input type="checkbox" id="tx" disabled> Masquer les travaux systématiques</label>
-  <div class="f"><label for="txf">Liste des travaux (CSV d’ID) <b id="txn"></b></label><input type="file" id="txf" accept=".csv,.txt"></div>
-  <button id="qdl" class="hot">✅ Voir décharge → LED</button>
-  <button id="qun" class="hot">❓ Voir les inconnus</button>
-  <button id="qrs" class="sec">Réinitialiser les filtres</button>
-  <button id="fit">Recentrer</button>
-  <button id="csv" class="sec">Exporter (CSV)</button>
+  <div class="hdr-top">
+<h1>Comparatif ancienne / nouvelle base · 6 villes <small style="font-weight:normal;font-size:11px;opacity:.8">(Mode Édition actif)</small></h1>    <button id="homebtn" class="sec">⌂ Accueil</button>
+  </div>
+
+  <div class="hdr-steps">
+    <div class="hdr-step">
+      <div class="hdr-step-title">1 · Où ?</div>
+      <div class="hdr-fields">
+        <div class="f"><label for="fc">Ville</label><select id="fc"></select></div>
+        <div class="f"><label for="fp" id="fpl">Armoire (parent)</label><select id="fp"></select></div>
+        <div class="f"><label for="fz">Zone (rue)</label><select id="fz"></select></div>
+      </div>
+    </div>
+
+    <div class="hdr-step">
+      <div class="hdr-step-title">2 · Quoi ?</div>
+      <div class="hdr-fields">
+        <div class="f"><label for="ft">Type de lampe</label><select id="ft"></select></div>
+        <div class="f"><label for="fm">Fabricant · modèle</label><select id="fm"></select></div>
+        <div class="f"><label for="fd">Domanialité</label><select id="fd"></select></div>
+      </div>
+    </div>
+
+    <div class="hdr-step">
+      <div class="hdr-step-title">3 · Comparer</div>
+      <div class="hdr-fields hdr-fields-one">
+        <div class="f"><label for="fs">Rapprochement GPS</label><select id="fs">
+          <option value="">Tous les points</option>
+          <option value="same">Appariés, même type de lampe</option>
+          <option value="chg">Appariés, type de lampe modifié</option>
+          <option value="nt">Appariés, type nouveau non fourni</option>
+          <option value="dl">Passage lampe à décharge → LED</option>
+          <option value="old">Ancienne base seule (sans correspondance)</option>
+          <option value="new">Nouvelle base seule (sans correspondance)</option>
+        </select></div>
+        <div class="f"><label for="tol">Tolérance GPS : <b id="tolv">10</b> m</label><input type="range" id="tol" min="1" max="50" value="10"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hdr-shortcuts">
+    <div class="hdr-sc-left">
+      <span class="hdr-row-label">Raccourcis</span>
+      <button id="qdl" class="hot">Voir décharge → LED</button>
+      <button id="qun" class="hot">Voir les inconnus</button>
+      <label class="chk hl"><input type="checkbox" id="hl"> Mettre en évidence décharge → LED</label>
+    </div>
+    <div class="hdr-sc-right">
+      <button id="qrs" class="sec">Réinitialiser les filtres</button>
+      <button id="fit">Recentrer</button>
+      <button id="csv" class="sec">Exporter (CSV)</button>
+    </div>
+  </div>
 </header>
 
-<div class="gsearch-wrap">
-  <input id="gsearch" type="search" placeholder="Rechercher rue, n° point, ID, armoire, départ, modèle..." autocomplete="off">
-  <button id="gsearch-clear" type="button" title="Effacer">×</button>
-  <div id="gsearch-list" class="gsearch-list"></div>
+<div class="hdr-display">
+  <span class="disp-label">Affichage</span>
+  <label class="chk"><input type="checkbox" id="arm"> Armoires / postes</label>
+  <label class="chk"><input type="checkbox" id="dep" checked> Départs HT</label>
+  <label class="chk"><input type="checkbox" id="links" checked> Liens ancien → nouveau</label>
+  <label class="chk"><input type="checkbox" id="sync" checked> Cartes synchronisées</label>
+  <div class="disp-fond">
+    <label for="fb">Fond</label>
+    <select id="fb">
+      <option value="plan">Plan (Esri), plus lisible</option>
+      <option value="sat">Satellite</option>
+    </select>
+  </div>
+  <details class="csv-mini">
+    <summary>Travaux (CSV)</summary>
+    <div class="csv-pop">
+      <label for="txf">Liste des travaux (CSV d’ID) <b id="txn"></b></label>
+      <input type="file" id="txf" accept=".csv,.txt">
+      <label class="chk"><input type="checkbox" id="tx" disabled> Masquer les travaux systématiques</label>
+    </div>
+  </details>
 </div>
+
 
 <div id="err">Les bibliothèques cartographiques n’ont pas pu être chargées : une connexion Internet est nécessaire pour afficher la carte.</div>
 <div id="chips"></div>

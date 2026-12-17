@@ -847,3 +847,82 @@ refreshDependent(); setBase(); render(true); buildHome();
     if (!e.target.closest('.gsearch-wrap')) listEl.style.display = 'none';
   });
 })();
+
+
+// ==ZOOM AUTO + RECENTRER (BASÉ SUR LES CARTES DU HAUT)==
+(function () {
+  function recentrerSurVilles() {
+    if (typeof maps === 'undefined' || !maps.length) return;
+    const pf = $('fp') ? $('fp').value : '';
+    const zf = $('fz') ? $('fz').value : '';
+    const pts = [];
+
+    selCities().forEach(ci => {
+      const c = CITIES[ci];
+      c.old.concat(c.new).forEach(r => {
+        if (zf && ZN[r[2]] !== zf) return;
+        if (pf && (c.ht ? DP[r[7]] : PR[r[6]]) !== pf) return;
+        if (r[3] && r[4]) pts.push([r[3], r[4]]);
+      });
+      if (!pf && $('arm') && $('arm').checked && typeof DATA !== 'undefined' && DATA.arm) {
+        DATA.arm.forEach(a => {
+          if (a[4] === ci && (!zf || a[1] === zf) && a[2] && a[3]) pts.push([a[2], a[3]]);
+        });
+      }
+    });
+
+    if (!pts.length) return;
+    let a = 90, b = 190, c2 = -90, d = -190;
+    pts.forEach(([lat, lon]) => {
+      if (lat < a) a = lat;
+      if (lat > c2) c2 = lat;
+      if (lon < b) b = lon;
+      if (lon > d) d = lon;
+    });
+
+    maps.forEach(m => m.invalidateSize());
+    const ref = maps.reduce((best, m) => (m.getSize().y > best.getSize().y ? m : best), maps[0]);
+    const pad = (pf || zf) ? [12, 12] : [10, 10];
+    if (a === c2 && b === d) {
+      ref.setView([a, b], 18, { animate: false });
+    } else {
+      ref.fitBounds([[a, b], [c2, d]], { padding: pad, maxZoom: 18, animate: false });
+    }
+    const center = ref.getCenter();
+    const zoom = ref.getZoom();
+    maps.forEach(m => {
+      if (m !== ref) m.setView(center, zoom, { animate: false });
+    });
+  }
+
+  function verifierZoomRecherche() {
+    setTimeout(function () {
+      if (document.querySelector('.leaflet-popup')) return;
+      if (($('fz') && $('fz').value) || ($('fp') && $('fp').value)) {
+        recentrerSurVilles();
+      }
+    }, 80);
+  }
+
+  if ($('fz')) $('fz').addEventListener('change', recentrerSurVilles);
+  if ($('fp')) $('fp').addEventListener('change', recentrerSurVilles);
+
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('#fit')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      recentrerSurVilles();
+    } else if (e.target.closest('#gsearch-list .gs-item')) {
+      verifierZoomRecherche();
+    }
+  }, true);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.id === 'gsearch') {
+      verifierZoomRecherche();
+    }
+  }, true);
+
+  if (typeof fitAll === 'function') fitAll = recentrerSurVilles;
+})();
