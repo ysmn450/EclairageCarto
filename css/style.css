@@ -382,8 +382,8 @@ header.map-hdr .chk.hl input {
 }
 
 .hdr-display {
-    background: #fff;
-    color: var(--tx);
+    background: #2c415e;
+    color: #fff;
     border-bottom: 1px solid #cbd5e1;
     padding: 6px 14px;
     display: flex;
@@ -395,12 +395,14 @@ header.map-hdr .chk.hl input {
     z-index: 1500;
 }
 
+.hdr-display .chk { color: #fff; }
+
 .disp-label {
     font-size: 10.5px;
     font-weight: bold;
     text-transform: uppercase;
     letter-spacing: .06em;
-    color: #64748b;
+    color: #cbd5e1;
 }
 
 .disp-fond {
